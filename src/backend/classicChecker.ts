@@ -231,7 +231,8 @@ export const createClassicChecker = (
       getBaseTypes: () => type.getBaseTypes()?.map(toType),
       isUnionType: () => type.isUnion(),
       isIntersectionType: () => type.isIntersection(),
-      isLiteralType: () => type.isLiteral() || (flags & TypeFlags.BooleanLiteral) !== 0,
+      isLiteralType: () =>
+        type.isLiteral() || (flags & (TypeFlags.BooleanLiteral | TypeFlags.BigIntLiteral)) !== 0,
       isStringLiteralType: () => type.isStringLiteral(),
       isNumberLiteralType: () => type.isNumberLiteral(),
       isTypeReference: () =>

@@ -214,3 +214,25 @@ describe.each(['4.9', '5.0', '5.9', '6.0', '7.1'] as const)(
     })
   },
 )
+
+describe.each(['4.9', '5.0', '5.9', '6.0', '7.0', '7.1'] as const)(
+  'bigint literal predicates (TypeScript %s)',
+  (version) => {
+    it('recognizes a bigint literal without treating bigint as a literal', () => {
+      using api = new API({ cwd: fixture, typescript: `typescript-${version}` })
+      using program = api.createProgram(['bigint.ts'], {})
+      const sourceFile = program.getSourceFile('bigint.ts')
+      if (sourceFile === undefined) throw new Error('bigint.ts is not in the program.')
+      const { checker } = program.getProject()
+      const answers: Record<string, boolean> = {}
+      const collect = (node: Node) => {
+        if (isIdentifier(node)) {
+          answers[node.getText(sourceFile)] = checker.getTypeAtLocation(node).isLiteralType()
+        }
+        node.forEachChild(collect)
+      }
+      collect(sourceFile)
+      expect(answers).toEqual({ literalBigInt: true, plainBigInt: false })
+    })
+  },
+)
