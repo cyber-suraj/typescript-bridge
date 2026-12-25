@@ -526,13 +526,22 @@ export const createUnstableBackend = (
         : toFileName(configFileName, currentDirectory)
     const parsed = withConfigText(name, JSON.stringify(json ?? {}), () => parseConfig(name))
     const { configFilePath, ...unnamedOptions } = parsed.options
+    const withoutGeneratedName = (error: Diagnostic): Diagnostic => {
+      // A location in the generated text is not meaningful to the caller.
+      const located = error.fileName === name ? withoutLocation(error) : error
+      if (configFileName !== undefined) return located
+      // Directory-only calls have no config file name in 7.1.
+      return withoutUndefined({
+        ...located,
+        text: located.text.replaceAll(name, ''),
+        messageChain: located.messageChain?.map(withoutGeneratedName),
+        relatedInformation: located.relatedInformation?.map(withoutGeneratedName),
+      })
+    }
     return {
       ...parsed,
       options: configFileName === undefined ? unnamedOptions : parsed.options,
-      // The text is generated, so a position in it means nothing to the caller.
-      errors: parsed.errors.map((error) =>
-        error.fileName === name ? withoutLocation(error) : error,
-      ),
+      errors: parsed.errors.map(withoutGeneratedName),
     }
   }
 

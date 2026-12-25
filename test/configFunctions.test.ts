@@ -173,3 +173,22 @@ it('answers the same through the async entry', async () => {
   )
   expect(await asyncApi.parseCommandLine(['a.ts'])).toEqual(api.parseCommandLine(['a.ts']))
 })
+
+// Generated 7.0 config paths must not appear in messages for directory-only callers.
+describe('directory-only config diagnostic messages on TypeScript 7.0', () => {
+  it.each([
+    { json: { include: ['nope'] }, code: 18003 },
+    { json: { files: [] }, code: 18002 },
+  ])('matches 7.1 for diagnostic $code', ({ json, code }) => {
+    using api = openAPI('7.0')
+    using reference = openAPI('7.1')
+    const actual = api
+      .parseJsonConfigFileContent(json, inProject)
+      .errors.find((d) => d.code === code)
+    const expected = reference
+      .parseJsonConfigFileContent(json, inProject)
+      .errors.find((d) => d.code === code)
+    expect(expected).toBeDefined()
+    expect(actual?.text).toEqual(expected?.text)
+  })
+})
